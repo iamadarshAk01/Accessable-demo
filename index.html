@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AccessAble – Accessibility Checker Demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--ink:#0f1b2d;--mute:#4a5a70;--line:#cfd8e3;--acc:#0b6b6b;--acc-ink:#fff;--crit:#a31d15;--ser:#9a4a05;--mod:#6a5700;--min:#44546a;--ok:#116a3a;--code:#e8eef5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1520;--card:#16212f;--ink:#e8eef6;--mute:#a5b4c7;--line:#2b3a4e;--acc:#4fc3c3;--acc-ink:#06201f;--crit:#ff8a80;--ser:#ffb066;--mod:#e6cf5a;--min:#a9b8cc;--ok:#6ee0a0;--code:#0d1520}}
+:root[data-theme="dark"]{--bg:#0d1520;--card:#16212f;--ink:#e8eef6;--mute:#a5b4c7;--line:#2b3a4e;--acc:#4fc3c3;--acc-ink:#06201f;--crit:#ff8a80;--ser:#ffb066;--mod:#e6cf5a;--min:#a9b8cc;--ok:#6ee0a0;--code:#0d1520}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.9rem;line-height:1.15;margin:0 0 6px}
+h2{font-size:1.2rem;margin:0 0 10px}
+p{margin:0 0 10px}
+.lead{color:var(--mute);max-width:60ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:16px}
+label{font-weight:700;display:block;margin-bottom:4px}
+textarea,select,input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
+textarea{font:13px/1.45 ui-monospace,Consolas,monospace;min-height:220px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;font-weight:700;border-radius:6px;border:2px solid var(--acc);background:var(--acc);color:var(--acc-ink);padding:9px 14px;min-height:44px;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.note{font-size:.9rem;color:var(--mute)}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.count{border:1px solid var(--line);border-left-width:6px;border-radius:6px;padding:6px 10px}
+.count b{font-size:1.5rem;display:block;line-height:1.1}
+.s-critical{border-left-color:var(--crit)}.s-serious{border-left-color:var(--ser)}.s-moderate{border-left-color:var(--mod)}.s-minor{border-left-color:var(--min)}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:1px 8px;border-radius:99px;border:1.5px solid currentColor;margin-right:6px}
+.t-critical{color:var(--crit)}.t-serious{color:var(--ser)}.t-moderate{color:var(--mod)}.t-minor{color:var(--min)}
+.cmp{border:1px dashed var(--line);border-radius:8px;padding:10px;margin:10px 0}
+.good{color:var(--ok);font-weight:700}
+details{border:1px solid var(--line);border-radius:8px;margin-top:8px;background:var(--card)}
+summary{cursor:pointer;padding:10px 12px;font-weight:700;min-height:44px}
+.body{padding:0 12px 12px}
+pre{margin:6px 0;background:var(--code);border-radius:6px;padding:8px;overflow-x:auto;font-size:12.5px;white-space:pre-wrap;word-break:break-all}
+.fix{border-left:4px solid var(--ok);padding-left:10px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+@media print{.noprint{display:none!important}body{background:#fff;color:#000}.card,details{border-color:#999}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>AccessAble</h1>
+<p class="lead">Check a web page for common accessibility problems, understand each one in plain language, fix it, and scan again to see what changed.</p>
+</header>
+
+<section class="card noprint" aria-labelledby="h-src">
+<h2 id="h-src">1. Choose a page to scan</h2>
+<label for="sample">Sample page</label>
+<select id="sample">
+<option value="bad">Sunrise Bakery – page with known issues</option>
+<option value="fixed">Sunrise Bakery – corrected version</option>
+<option value="blank">Paste my own HTML</option>
+</select>
+<label for="src" style="margin-top:10px">Page HTML (editable)</label>
+<textarea id="src" spellcheck="false"></textarea>
+<div class="row">
+<button id="scan">Scan page</button>
+<button id="clear" class="ghost">Clear history</button>
+</div>
+<p class="note" style="margin-top:10px">This demo scans pasted HTML in your browser. The full project takes a URL, loads it with Playwright and runs axe-core on the server, then stores history in MySQL.</p>
+</section>
+
+<section id="results" class="card" aria-labelledby="h-res" aria-live="polite" hidden>
+<h2 id="h-res">2. Results</h2>
+<div id="summary"></div>
+<div class="row noprint" style="margin-bottom:6px">
+<label for="filter" style="margin:0;align-self:center">Show</label>
+<select id="filter" style="width:auto;min-width:160px">
+<option value="all">All severities</option><option>critical</option><option>serious</option><option>moderate</option><option>minor</option>
+</select>
+<button id="print" class="ghost">Print report</button>
+</div>
+<div id="issues"></div>
+<p class="note" style="margin-top:12px">Automated checks cannot confirm full WCAG compliance. Alt text quality, keyboard flow and screen-reader experience still need manual review.</p>
+</section>
+
+<section id="hist" class="card" aria-labelledby="h-hist" hidden>
+<h2 id="h-hist">3. Scan history</h2>
+<div class="scroll"><table><thead><tr><th>#</th><th>Time</th><th>Page</th><th>Issues</th><th>Critical</th></tr></thead><tbody id="hbody"></tbody></table></div>
+</section>
+</main>
+
+<script>
+const BAD=`<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, user-scalable=no">
+</head>
+<body>
+<div style="font-size:28px;font-weight:bold">Sunrise Bakery</div>
+<img src="hero.jpg">
+<h3>Fresh bread every morning</h3>
+<p style="color:#bbbbbb;background-color:#ffffff">Order before 8am for same-day pickup.</p>
+<a href="/menu"><img src="menu.png"></a>
+<a href="/contact"></a>
+<button><svg width="16" height="16"></svg></button>
+<form>
+  <input type="text" name="name" placeholder="Your name">
+  <label for="mail">Email</label><input id="mail" type="email">
+  <input type="text" id="mail" tabindex="3">
+  <button type="submit">Send order</button>
+</form>
+</body>
+</html>`;
+const FIXED=`<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Sunrise Bakery – Fresh bread daily</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<h1>Sunrise Bakery</h1>
+<img src="hero.jpg" alt="Loaves of sourdough cooling on a wooden rack">
+<h2>Fresh bread every morning</h2>
+<p style="color:#4a4a4a;background-color:#ffffff">Order before 8am for same-day pickup.</p>
+<a href="/menu"><img src="menu.png" alt="View our menu"></a>
+<a href="/contact">Contact us</a>
+<button aria-label="Open basket"><svg width="16" height="16"></svg></button>
+<form>
+  <label for="nm">Your name</label><input type="text" id="nm" name="name">
+  <label for="mail">Email</label><input id="mail" type="email">
+  <button type="submit">Send order</button>
+</form>
+</body>
+</html>`;
+
+const R={
+'html-lang':{t:'Page language is not set',s:'serious',w:'3.1.1',why:'Screen readers use the lang attribute to pick the right pronunciation. Without it, English text may be read with the wrong accent or rules.',fix:'Add a language code to the opening tag: <html lang="en">'},
+'title':{t:'Page has no title',s:'serious',w:'2.4.2',why:'The title is the first thing a screen reader announces and the label of the browser tab. Without one, people cannot tell pages apart.',fix:'Add a short, unique title inside <head>: <title>Sunrise Bakery – Fresh bread daily</title>'},
+'img-alt':{t:'Image has no alternative text',s:'critical',w:'1.1.1',why:'People who cannot see the image get nothing, or the file name, read aloud.',fix:'Describe what the image shows: <img src="..." alt="Loaves of sourdough on a rack">. If it is purely decorative, use alt="".'},
+'label':{t:'Form field has no label',s:'critical',w:'3.3.2',why:'Placeholders disappear as you type and are not reliably announced. Without a label, people do not know what to enter.',fix:'Connect a visible label: <label for="nm">Your name</label><input id="nm">. Or add aria-label if no visible text fits.'},
+'button-name':{t:'Button has no accessible name',s:'critical',w:'4.1.2',why:'An icon-only button is announced as just “button”, so its purpose is unknown.',fix:'Add text or a label: <button aria-label="Open basket">…</button>'},
+'link-name':{t:'Link has no readable text',s:'serious',w:'2.4.4',why:'A link with no text, or an image link with no alt, is announced as “link” with no destination.',fix:'Put descriptive text inside the link, or give its image an alt such as alt="View our menu".'},
+'contrast':{t:'Text colour is hard to read',s:'serious',w:'1.4.3',why:'Pale text on a light background is hard to read, especially for low vision and in bright light. Normal text needs a contrast ratio of at least 4.5:1.',fix:'Darken the text colour (or lighten the background) until the ratio reaches 4.5:1 or more.'},
+'h1':{t:'Page has no main heading (h1)',s:'moderate',w:'1.3.1',why:'Headings let screen-reader users jump through a page. An h1 names what the page is about.',fix:'Use one <h1> for the page topic, for example <h1>Sunrise Bakery</h1>.'},
+'heading-order':{t:'Heading levels skip',s:'moderate',w:'1.3.1',why:'Jumping from h1 to h3 makes the page outline confusing for people who navigate by headings.',fix:'Go down one level at a time (h1 → h2 → h3). Style size with CSS, not with the heading level.'},
+'tabindex':{t:'Positive tabindex changes tab order',s:'serious',w:'2.4.3',why:'tabindex above 0 forces elements to the front of the keyboard order, which breaks the natural reading flow.',fix:'Remove it, or use tabindex="0" and order the HTML in the sequence you want.'},
+'dup-id':{t:'Duplicate id',s:'minor',w:'4.1.1',why:'Two elements with one id confuse labels and scripts that look up elements by id.',fix:'Give every element a unique id and update any label for="" that points to it.'},
+'zoom':{t:'Page zoom is disabled',s:'critical',w:'1.4.4',why:'People with low vision rely on pinch-zoom. Blocking it makes content unreadable for them.',fix:'Remove user-scalable=no and maximum-scale from the viewport tag: width=device-width, initial-scale=1'}};
+const ORDER=['critical','serious','moderate','minor'];
+
+function lum(rgb){const f=c=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)};return .2126*f(rgb[0])+.7152*f(rgb[1])+.0722*f(rgb[2])}
+function toRGB(v){const d=document.createElement('div');d.style.color=v;document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();const m=c.match(/\d+/g);return m?m.slice(0,3).map(Number):null}
+function snip(el){let s=el.nodeName==='HTML'?'<html>':el.outerHTML.replace(/\s+/g,' ');return s.length>150?s.slice(0,147)+'…':s}
+function hasText(el){return el.textContent.trim().length>0||el.hasAttribute('aria-label')||el.hasAttribute('aria-labelledby')||(el.getAttribute('title')||'').trim()}
+
+function scan(html){
+const d=new DOMParser().parseFromString(html,'text/html'),out=[];
+const add=(id,el)=>out.push({id,snip:snip(el),key:id+'|'+snip(el)});
+if(!(d.documentElement.getAttribute('lang')||'').trim())add('html-lang',d.documentElement);
+if(!(d.title||'').trim())add('title',d.documentElement);
+const vp=d.querySelector('meta[name=viewport]');
+if(vp&&/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/i.test(vp.content))add('zoom',vp);
+d.querySelectorAll('img').forEach(i=>{if(!i.hasAttribute('alt')&&!i.hasAttribute('aria-label')&&i.getAttribute('role')!=='presentation')add('img-alt',i)});
+d.querySelectorAll('input,select,textarea').forEach(i=>{
+const t=(i.type||'').toLowerCase();if(['hidden','submit','button','reset','image'].includes(t))return;
+const byFor=i.id&&d.querySelector('label[for="'+CSS.escape(i.id)+'"]');
+if(!byFor&&!i.closest('label')&&!i.hasAttribute('aria-label')&&!i.hasAttribute('aria-labelledby'))add('label',i)});
+d.querySelectorAll('button,[role=button]').forEach(b=>{if(!hasText(b))add('button-name',b)});
+d.querySelectorAll('a[href]').forEach(a=>{
+const imgAlt=[...a.querySelectorAll('img')].some(i=>(i.getAttribute('alt')||'').trim());
+if(!hasText(a)&&!imgAlt)add('link-name',a)});
+d.querySelectorAll('[style]').forEach(el=>{
+const st=el.style;if(!st.color||![...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))return;
+const fg=toRGB(st.color),bg=toRGB(st.backgroundColor||'#fff');if(!fg||!bg)return;
+const a=lum(fg),b=lum(bg),r=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+if(r<4.5){add('contrast',el);out[out.length-1].extra='Measured ratio '+r.toFixed(2)+':1 (needs 4.5:1)'}});
+const hs=[...d.querySelectorAll('h1,h2,h3,h4,h5,h6')];
+if(!d.querySelector('h1'))add('h1',d.documentElement);
+let prev=0;hs.forEach(h=>{const l=+h.nodeName[1];if(prev&&l>prev+1)add('heading-order',h);if(!prev&&l>1&&d.querySelector('h1'))add('heading-order',h);prev=l});
+d.querySelectorAll('[tabindex]').forEach(e=>{if(parseInt(e.getAttribute('tabindex'),10)>0)add('tabindex',e)});
+const seen={};d.querySelectorAll('[id]').forEach(e=>{if(seen[e.id])add('dup-id',e);seen[e.id]=1});
+return out}
+
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let hist=[],cur=null;
+try{hist=JSON.parse(localStorage.getItem('accessable-hist')||'[]')}catch(e){hist=[]}
+const save=()=>{try{localStorage.setItem('accessable-hist',JSON.stringify(hist))}catch(e){}};
+
+function setSample(){const v=$('#sample').value;$('#src').value=v==='bad'?BAD:v==='fixed'?FIXED:''}
+$('#sample').onchange=setSample;setSample();
+
+function render(){
+if(!cur)return;
+$('#results').hidden=false;
+const list=cur.issues,counts=Object.fromEntries(ORDER.map(s=>[s,list.filter(i=>R[i.id].s===s).length]));
+const prevScan=hist.length>1?hist[hist.length-2]:null;
+let cmp='';
+if(prevScan){
+const pk=new Set(prevScan.keys),ck=new Set(list.map(i=>i.key));
+const fixed=[...pk].filter(k=>!ck.has(k)).length,added=[...ck].filter(k=>!pk.has(k)).length,left=[...ck].filter(k=>pk.has(k)).length;
+cmp=`<div class="cmp"><b>Compared with scan #${prevScan.n}:</b> <span class="good">${fixed} resolved</span>, ${left} still open, ${added} new.</div>`}
+$('#summary').innerHTML=`<p><b>${list.length} issue${list.length===1?'':'s'} found</b>${list.length===0?' <span class="good">– no automated issues detected.</span>':''}</p>
+<div class="counts">${ORDER.map(s=>`<div class="count s-${s}"><b>${counts[s]}</b>${s}</div>`).join('')}</div>${cmp}`;
+const f=$('#filter').value;
+const shown=ORDER.flatMap(s=>list.filter(i=>R[i.id].s===s)).filter(i=>f==='all'||R[i.id].s===f);
+$('#issues').innerHTML=shown.map(i=>{const r=R[i.id];return `<details><summary><span class="tag t-${r.s}">${r.s}</span>${esc(r.t)}</summary><div class="body">
+<p><b>Affected element</b></p><pre>${esc(i.snip)}</pre>
+${i.extra?`<p>${esc(i.extra)}</p>`:''}
+<p><b>Why it matters.</b> ${esc(r.why)}</p>
+<div class="fix"><p><b>How to fix it.</b> ${esc(r.fix)}</p></div>
+<p class="note">WCAG 2.2 criterion ${r.w}</p></div></details>`}).join('')||'<p class="note">Nothing to show for this filter.</p>';
+$('#hist').hidden=!hist.length;
+$('#hbody').innerHTML=hist.slice().reverse().map(h=>`<tr><td>${h.n}</td><td>${esc(h.time)}</td><td>${esc(h.title)}</td><td>${h.keys.length}</td><td>${h.crit}</td></tr>`).join('')}
+
+$('#scan').onclick=()=>{
+const html=$('#src').value;
+if(!html.trim()){$('#results').hidden=false;$('#summary').innerHTML='<p>Paste some HTML or pick a sample page first.</p>';$('#issues').innerHTML='';return}
+const issues=scan(html),t=new DOMParser().parseFromString(html,'text/html');
+const n=(hist.length?hist[hist.length-1].n:0)+1;
+hist.push({n,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),title:(t.title||t.querySelector('h1,div')?.textContent||'Untitled page').trim().slice(0,28),keys:issues.map(i=>i.key),crit:issues.filter(i=>R[i.id].s==='critical').length});
+hist=hist.slice(-10);save();cur={issues};render();
+$('#results').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+$('#filter').onchange=render;
+$('#clear').onclick=()=>{hist=[];save();cur=null;$('#results').hidden=true;$('#hist').hidden=true};
+$('#print').onclick=()=>{document.querySelectorAll('#issues details').forEach(d=>d.open=true);window.print()};
+if(hist.length)$('#hist').hidden=false,$('#hbody').innerHTML=hist.slice().reverse().map(h=>`<tr><td>${h.n}</td><td>${esc(h.time)}</td><td>${esc(h.title)}</td><td>${h.keys.length}</td><td>${h.crit}</td></tr>`).join('');
+</script>
+</body>
+</html>
